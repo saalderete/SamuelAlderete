@@ -347,7 +347,7 @@ Blunt, square and self-explanatory.
 - **Outline:** a transparent fill with ink text. On hover with a fine pointer it fills ink and its text turns the ground colour.
 - **Focus:** the 2px ink outline at 3px offset.
 - **Press:** scale(0.97) over 160ms on the standard ease-out.
-- **Sizes:** checkout "till" buttons at 14px 18px, and directory link chips at 9px 12px in body-small.
+- **Sizes:** checkout "till" buttons at 14px 18px, and directory link chips at 9px 12px in body-small. The directory's chips are Résumé, GitHub, LinkedIn, Email and 3D studio. The last one opens the studio (`studio/`), the same portfolio as a room you can walk into; it is the site's one link to it.
 
 ### Navigation (the directory)
 - Numbered rows with no rules and no boxes: a 2.5rem column for the Michroma number and a two-line label, the English aisle name in Michroma and the Spanish underneath in 13px Inter, 8px apart top and bottom.
@@ -401,7 +401,7 @@ Authored inline SVG symbols on a 16px viewBox. Drawn icons use a 1.5–1.6 strok
 - **Do** let shelf items sit on the page with no fill, border or padding, and bring the 6px highlight panel up under them on fine-pointer hover and on keyboard focus of a linked item, by opacity over 200ms, with a 2px ink ring for the keyboard.
 - **Do** quiet the rest of a shelf (experience tags, product cards, bin rows, inventory rows) to 0.5 opacity while one item has the pointer or keyboard focus, over 220ms.
 - **Do** keep the shutter to the first visit of a session and to refreshes, under 3.8 s, skippable by any key, click or scroll, and absent for links straight to a section and for reduced motion (`index.html` head script, `.shutter`, `site.js`).
-- **Do** open the links that leave the portfolio (live sites, GitHub, LinkedIn) and the PDF résumé in a new tab, with `rel="noopener"` and the page's hidden "Opens in a new tab" description, so the portfolio stays open behind them. In-page aisles, email and the portfolio's own pages (the inventory) open where you are.
+- **Do** open the links that leave the portfolio (live sites, GitHub, LinkedIn) and the PDF résumé in a new tab, with `rel="noopener"` and the page's hidden "Opens in a new tab" description, so the portfolio stays open behind them. In-page aisles, email and the portfolio's own pages (the inventory and the studio) open where you are.
 - **Do** keep the work light under the shelves, moved by transform only, for fine pointers only, and off under reduced motion (`site.js`, `.worklight`, token `--lamp`).
 - **Do** keep the floor ripples under the shelves and over the work light, in the work light's colours (tokens `--ripple-lit`, `--ripple-shade`): a wake for a mouse or trackpad, a ring for a click or tap that misses every link and control, drawn on the GPU only while there are ripples and hidden five seconds after the last, and off under reduced motion, forced colours and print (`site.js`, `.ripples`).
 - **Do** keep product loops muted, playing only while at least 40% of one is on screen, still under reduced motion and Save-Data, and always pausable with the loop control, where a chosen pause holds until play (`site.js`, `.vid-toggle`).

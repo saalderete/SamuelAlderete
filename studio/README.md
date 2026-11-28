@@ -2,12 +2,12 @@
 
 ![The studio at dusk: window over the city, the desk and its monitor, the shelves of work](docs/room.jpg)
 
-A second way into the portfolio, beside the plain site: Samuel's studio at dusk as a 3D room. The
-shelves hold the work (a click on a thing opens its card), the window looks over the city, and the
-computer on the desk flickers on a moment after the page loads. Click the monitor and the camera
-flies in until the screen fills the window: it runs a small operating system with a terminal, a
-paint program, a drum pad, a game, notes, films, settings, the inventory, the résumé and contact.
-Escape, or "Back to the room", flies back out.
+A second way into the portfolio, beside the plain site and opened from its 3D studio chip: Samuel's
+studio at dusk as a 3D room. The shelves hold the work (a click on a thing opens its card), the
+window looks over the city, and the computer on the desk flickers on a moment after the page loads.
+Click the monitor and the camera flies in until the screen fills the window: it runs a small
+operating system with a terminal, a paint program, a drum pad, a game, notes, films, settings, the
+inventory, the résumé and contact. Escape, or "Back to the room", flies back out.
 
 Open `studio/index.html` through any static server (the page uses ES modules, so not from `file://`):
 
@@ -80,6 +80,7 @@ Nothing is fetched from another site: three.js (r186), the two fonts and every t
 | Path | What it is |
 |---|---|
 | `index.html` | The page: the canvas, the screen's place behind it, the card, the sound control |
+| `og.jpg` | The picture a shared link to the studio shows (1200 x 630, cut from the same capture as `docs/room.jpg`) |
 | `app/main.js` | Camera, the first seconds, clicking things, flying in and out, sound |
 | `app/content.js` | Every word and fact, taken from the home page |
 | `app/room/` | The model (`room.glb`), its baked light (`*.webp`, `light.json`), and the drawing code: `room.js` (materials), `fx.js` (window view, dust, lamp cone, finishing pass), `labels.js` (tags, sign, invoice, calendar, résumé sheet) |
