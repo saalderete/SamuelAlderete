@@ -249,6 +249,8 @@ export async function loadRoom(onProgress = () => {}) {
   for (const [key, m] of Object.entries(light.maps)) maps[key] = { tex: texture(tl, here(m.file)), k: new THREE.Vector3(...m.scale) };
   const pano = texture(tl, here(light.pano.file), { mips: true });
   pano.wrapS = THREE.RepeatWrapping;
+  const view = texture(tl, here("tex/skyline.webp"), { mips: true });   // the picture in the window; fx.js says where it hangs
+  view.wrapS = THREE.MirroredRepeatWrapping;
   const wood = {
     floor: texture(tl, here("tex/floor.webp"), { srgb: true, repeat: true, mips: true }),
     "floor-rough": texture(tl, here("tex/floor-rough.webp"), { repeat: true, mips: true }),
@@ -357,5 +359,5 @@ export async function loadRoom(onProgress = () => {}) {
   });
   for (const g of glass) { g.material = glassMat; g.renderOrder = 5; }
 
-  return { scene, meta, U, glows, labels, byItem, screenMesh, glass, ENV_GLSL, VERT };
+  return { scene, meta, U, glows, labels, byItem, screenMesh, glass, view, ENV_GLSL, VERT };
 }

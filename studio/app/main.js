@@ -35,6 +35,7 @@ const T_BOOT = T_MON + 0.44; // the picture starts on the second flash
 const TONE = {
   sky: [0.7, 0.72, 0.76], lamp: [1.0, 0.66, 0.36], mon: [0.74, 0.84, 1.0], strip: [1.0, 0.71, 0.42], sign: [1.0, 0.97, 0.93], name: [1.0, 0.8, 0.58],
   gain: { lamp: 0.66, mon: 1.3, strip: 1.0, sign: 1.1, name: 0.95 },
+  view: 1.0,                 // the picture in the window: 1 shows it as it is
   exposure: 1.55,
 };
 
@@ -97,7 +98,7 @@ async function start() {
   // ---- scene dressing
   const world = new THREE.Scene();
   world.add(scene);
-  const sky = makeSky(meta, room.VERT, U); world.add(sky);
+  const sky = makeSky(meta, room.VERT, U, room.view, TONE.exposure, TONE.view); world.add(sky);
   const cone = makeCone(meta, U); world.add(cone);
   const dust = makeDust(meta, U); world.add(dust);
 

@@ -45,9 +45,17 @@ Nothing is fetched from another site: three.js (r186), the two fonts and every t
   The page draws every surface unlit, as colour times baked light, and mixes the layers live. That
   is how the monitor can flicker on, the lamp can be switched, and the glow in the room can take
   the colour of the screen's wallpaper.
-- **Live on top:** the view from the window (a shader, drawn at infinity so the frame slides over
-  it), dust in the lamp's cone and by the window, leaves that sway, reflections on the floor, the
-  glass and the metal letters (from one Cycles panorama of the room), the sign and the signal light.
+- **Live on top:** the view from the window, dust in the lamp's cone and by the window, leaves that
+  sway, reflections on the floor, the glass and the metal letters (from one Cycles panorama of the
+  room), the sign and the signal light.
+- **The view** is one wide picture of the Manhattan skyline at dusk, drawn by direction and not by
+  position, so it sits at infinity and the window frame slides over it as the camera moves. It
+  hangs in the sky at real angles: the far waterline a degree and a half below the horizon, the
+  tallest spire nine degrees above it and in the window's right-hand pane, which is the one pane a
+  phone shows. Past the picture's top the sky carries on and darkens; past its bottom the river
+  does. The lit windows shimmer a little, each in its own time, and red lights flash on the roofs.
+  The picture is not a photograph anyone took: it was made with an image model from a written
+  description (see Credits). `tools/make_view.py` cuts it and prints where it hangs.
 - **Surfaces.** The wood is three photographs from Poly Haven. The paint on the walls and the pile
   of the rug are two small grey pictures made in code (`tools/make_textures.py`), each laid over its
   surface twice, fine and coarse, so no repeat shows. Cloth has no shine facing you and a soft
@@ -78,8 +86,8 @@ Nothing is fetched from another site: three.js (r186), the two fonts and every t
 | `app/os/` | The mini-OS on the monitor. `os/dev.html` runs it alone, without the room |
 | `app/audio.js` | The one sound engine both share |
 | `app/vendor/three/` | three.js r186 and its glTF loader |
-| `app/room/tex/` | Wood (photographs) and the paint and rug grain (made by `tools/make_textures.py`) |
-| `tools/` | `build_room.py` and `bake.py`: the room and its light, in code; `make_textures.py`: the paint and the rug |
+| `app/room/tex/` | Wood (photographs), the paint and rug grain (made by `tools/make_textures.py`), and the skyline in the window (`skyline.webp`, cut by `tools/make_view.py`) |
+| `tools/` | `build_room.py` and `bake.py`: the room and its light, in code; `make_textures.py`: the paint and the rug; `make_view.py`: the picture in the window |
 
 ## Baking again
 
@@ -106,4 +114,8 @@ light maps is made by `build`, so maps from an older build do not fit a newer mo
 ## Credits
 
 three.js r186 (MIT). Wood textures from Poly Haven (CC0): Wood Floor, Wood Table 001, Oak Veneer 01.
-Michroma and Inter (SIL OFL 1.1), as on the site. Everything else is made here.
+Michroma and Inter (SIL OFL 1.1), as on the site. The skyline in the window was generated with
+Google's Gemini image model (Nano Banana 2.1) on 28 November 2026, as a 4:1 panorama, from a
+description of Midtown Manhattan seen across the East River at blue hour; it is not a photograph,
+and its buildings are the model's rendering of that skyline, not a survey of it. Everything else
+is made here.

@@ -1,4 +1,4 @@
-// The live parts drawn over the baked room: the dusk outside the window, dust in the light, the glow
+// The live parts drawn over the baked room: the city outside the window, dust in the light, the glow
 // around the lamp, and the finishing pass (bloom, tone, vignette, grain) that keeps the monitor's
 // "hole" transparent so the real page behind the canvas shows through as the screen.
 //
@@ -11,115 +11,91 @@ import * as THREE from "three";
 const FALL = /* glsl */ `float fall(float hi, float lo, float x) { return 1.0 - smoothstep(lo, hi, x); }`;
 
 // ------------------------------------------------------------------ the view from the window
-// Drawn by view direction, not position, so it sits at infinity: when the camera moves, the window
-// frame slides over a view that stays put. A city on the plain, two ranges, and the sky after sunset.
+// A picture of the Midtown skyline at dusk (tex/skyline.webp, cut by tools/make_view.py; the README
+// says where it came from), drawn by view direction, not position, so it sits at infinity: when the
+// camera moves, the window frame slides over a view that stays put. VIEW says where the picture
+// hangs in the sky, in degrees: bearing 0 is straight at the back wall and negative is to the left,
+// height 0 is the horizon. The tallest spire stands at -14.7, the middle of the window's right-hand
+// pane, which is the only pane a phone shows before you look around.
+// The picture stops a little above that spire and a little below the far shore. Above it the sky
+// carries on, each colour falling away with height (skyFall, per picture height: red at the rate
+// measured along the picture's top, green and blue a little faster, so it is dark overhead); below
+// it the river does, darkening. Sideways the sampler mirrors it, further out than anywhere in the
+// room can see. `beacons` are the roofs that get a red light, across and down the picture.
+const VIEW = {
+  left: -42.01, width: 51.15, top: 9.99, height: 14.21,
+  size: [3072, 853],
+  skyFall: [11.7, 1.6, 0.8],
+  beacons: [[0.5339, 0.0547], [0.5988, 0.4600], [0.6725, 0.3262], [0.7271, 0.3779], [0.7805, 0.3965], [0.4750, 0.4570], [0.3565, 0.4346], [0.2794, 0.4414]],
+};
+
 const SKY_FRAG = /* glsl */ `
   precision highp float;
   varying vec3 vWorld;
-  uniform float uTime; uniform float uDusk;
+  uniform sampler2D tView;
+  uniform float uTime, uGain, uShape;
+  uniform vec4 uView;                  // the picture's left and top edges in radians, then 1/width and 1/height
+  uniform vec3 uSkyFall;
+  uniform vec2 uCells;                 // shimmer cells across and down the picture
+  uniform vec3 uBeacon[BEACONS];       // across, down, and when in its cycle it flashes
+  const float TURN = 0.15;             // how much of the picture's foot is open water, as a part of its height
   ${FALL}
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float hash1(float p) { return fract(sin(p * 91.345) * 47453.5453); }
-  float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash1(i), hash1(i + 1.0), f); }
-  float fbm(float x) { return noise(x) * 0.5 + noise(x * 2.03 + 7.0) * 0.25 + noise(x * 4.1 + 3.0) * 0.125 + noise(x * 8.3) * 0.0625; }
-  // a five-pointed star's outline: distance to its edge, p in units of its radius
-  float star(vec2 p) {
-    float best = 9.0;
-    for (int i = 0; i < 5; i++) {
-      float a0 = 1.5708 + float(i) * 2.5133, a1 = 1.5708 + float(i + 1) * 2.5133;
-      vec2 a = vec2(cos(a0), sin(a0)), b = vec2(cos(a1), sin(a1));
-      vec2 pa = p - a, ba = b - a;
-      best = min(best, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
-    }
-    return best;
+  float wave(vec2 i) { float r = hash(i); return sin(uTime * (0.9 + r * 2.3) + r * 60.0); }
+  // the finishing pass's film curve run backwards: the light that it will turn into this colour
+  vec3 unfilm(vec3 y) {
+    y = clamp(y, 0.0, 0.93);
+    vec3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y, c = -0.14 * y;
+    return (-b + sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * a);
   }
   void main() {
     vec3 d = normalize(vWorld - cameraPosition);
-    float az = atan(d.x, -d.z), el = asin(clamp(d.y, -1.0, 1.0));
-    // sky: the last warm light low in the west, cooling to deep blue overhead
-    float wz = (az + 0.37) * 2.2;
-    float west = exp(-wz * wz);
-    vec3 low = mix(vec3(1.05, 0.40, 0.15), vec3(2.2, 0.92, 0.30), west);
-    vec3 mid = mix(vec3(0.20, 0.13, 0.24), vec3(0.42, 0.19, 0.22), west);
-    vec3 high = vec3(0.045, 0.085, 0.22);
-    vec3 top = vec3(0.008, 0.015, 0.055);
-    float e = max(el, 0.0);
-    vec3 sky = mix(low, mid, smoothstep(0.0, 0.06, e));
-    sky = mix(sky, high, smoothstep(0.03, 0.14, e));
-    sky = mix(sky, top, smoothstep(0.14, 0.62, e));
-    sky *= uDusk;
-    // a band of thin cloud catching the light
-    float cl = smoothstep(0.52, 0.8, fbm(az * 5.0 + el * 9.0 + 2.0)) * smoothstep(0.03, 0.09, el) * (1.0 - smoothstep(0.10, 0.2, el));
-    sky += vec3(1.1, 0.4, 0.2) * cl * 0.3 * uDusk;
-    // stars, coming out
-    vec2 sg = vec2(az, el) * 210.0; vec2 si = floor(sg);
-    float sr = hash(si);
-    float st = smoothstep(0.985, 1.0, sr) * fall(0.5, 0.0, length(fract(sg) - 0.5 - (vec2(hash(si + 3.0), hash(si + 7.0)) - 0.5) * 0.6));
-    sky += vec3(0.8, 0.86, 1.0) * st * smoothstep(0.12, 0.35, el) * (0.55 + 0.45 * sin(uTime * (1.5 + sr * 3.0) + sr * 40.0));
-
-    vec3 col = sky;
-    // the far range across the valley, soft with haze
-    float far = 0.022 + 0.026 * fbm(az * 4.6 + 11.0) + 0.012 * noise(az * 23.0);
-    col = mix(col, vec3(0.085, 0.045, 0.085) * uDusk, fall(far + 0.0025, far - 0.0025, el));
-    // the near range, rising to the left, almost a silhouette
-    float rise = fall(-0.335, -0.64, az);
-    float near = -0.01 + rise * 0.185 + 0.03 * fbm(az * 7.3 + 2.0) * (0.35 + rise) + 0.006 * noise(az * 61.0);
-    float nearMask = fall(near + 0.002, near - 0.002, el);
-    vec3 rock = mix(vec3(0.004, 0.004, 0.009), vec3(0.03, 0.017, 0.028), smoothstep(near - 0.045, near, el)) * (0.8 + 0.4 * fbm(az * 43.0 + el * 120.0));
-    col = mix(col, rock, nearMask);
-    // red lights on the towers along its ridge
-    for (int i = 0; i < 3; i++) {
-      float ta = -0.452 - float(i) * 0.034;
-      float rs = fall(-0.335, -0.64, ta);
-      float tn = -0.01 + rs * 0.185 + 0.03 * fbm(ta * 7.3 + 2.0) * (0.35 + rs) + 0.006 * noise(ta * 61.0);
-      float dd = length(vec2(az - ta, el - tn - 0.007 - float(i) * 0.002));
-      float blink = 0.25 + 0.75 * smoothstep(0.6, 1.0, sin(uTime * 1.9 + float(i) * 2.1));
-      col += vec3(1.0, 0.08, 0.04) * fall(0.0034, 0.0, dd) * 3.2 * blink;
+    float az = atan(d.x, -d.z + 1e-7), el = asin(clamp(d.y, -1.0, 1.0));
+    vec2 uv = vec2((az - uView.x) * uView.z, (uView.y - el) * uView.w);    // 0..1 across and down the picture
+    // Just under the picture the water is the picture's own last stretch, turned over; below that,
+    // and above the picture's top, it is the row where the picture ends, softened.
+    float over = max(-uv.y, 0.0), under = max(uv.y - 1.0, 0.0), past = over + max(under - TURN, 0.0);
+    vec2 at = vec2(uv.x, uv.y > 1.0 ? 1.0 - min(under, TURN) : max(uv.y, 0.0));
+    vec3 c = texture2D(tView, at, min(past * 60.0, 4.5)).rgb;
+    vec3 wide = texture2D(tView, at, 3.5).rgb;
+    c *= exp(-uSkyFall * over) * exp(-1.3 * under);
+    // a small bright thing against its surroundings is a lamp: a lit window, a street light
+    float lamp = smoothstep(0.06, 0.26, dot(c - wide, vec3(0.3, 0.6, 0.1))) * step(past, 0.0);
+    // the air between here and there makes each one shimmer a little, in its own time
+    vec2 g = uv * uCells, gi = floor(g), gf = fract(g); gf = gf * gf * (3.0 - 2.0 * gf);
+    float tw = mix(mix(wave(gi), wave(gi + vec2(1.0, 0.0)), gf.x), mix(wave(gi + vec2(0.0, 1.0)), wave(gi + vec2(1.0, 1.0)), gf.x), gf.y);
+    vec3 col = unfilm(pow(max(c, 0.0), vec3(2.2))) * uGain;
+    col *= 1.0 + lamp * (0.55 + 0.3 * tw);
+    // red lights on the roofs, flashing out of step. A light is never drawn smaller than a pixel:
+    // it is spread wider and dimmer instead, so it does not sparkle as the camera drifts.
+    vec2 m = vec2(1.0 - abs(mod(uv.x, 2.0) - 1.0), uv.y);                  // where the sampler's mirror puts this pixel
+    float dot0 = 0.0042, rad = max(dot0, fwidth(uv.y) * 1.6);
+    for (int i = 0; i < BEACONS; i++) {
+      float dd = length((m - uBeacon[i].xy) * vec2(uShape, 1.0));
+      float on = smoothstep(0.1, 0.9, sin(uTime * 2.3 + uBeacon[i].z));
+      col += vec3(1.0, 0.07, 0.04) * fall(rad, 0.0, dd) * on * 3.0 * (dot0 * dot0) / (rad * rad);
     }
-    // the star on the mountain, lit every night: a ring of bulbs in the shape of a star
-    vec2 sp = (vec2(az, el) - vec2(-0.432, 0.019)) / 0.0044;
-    float sd = star(sp);
-    float bulbs = smoothstep(0.25, 0.75, abs(fract(atan(sp.y, sp.x + 1e-7) / 6.2831853 * 30.0) - 0.5) * 2.0);
-    col += vec3(1.0, 0.84, 0.58) * fall(0.2, 0.03, sd) * (0.12 + 0.88 * bulbs) * 1.05 * step(el, near + 0.01);
-
-    // the city on the plain: rows of lights that crowd together toward the foot of the far range.
-    // Rows are evenly spaced in log(angle below the horizon), which is evenly spaced on the ground,
-    // and each row's cells are as wide as they are tall, so a lamp is always a round dot, never a streak.
-    float dep = far - el;
-    if (dep > 0.0) {
-      const float RH = 0.085;
-      float ld = log(dep + 0.0012);
-      float row = floor(ld / RH);
-      float depr = exp((row + 0.5) * RH);
-      float cw = depr * RH * 1.55;
-      vec2 id = vec2(floor(az / cw), row);
-      vec2 f = vec2(fract(az / cw), fract(ld / RH)) - 0.5;
-      float r = hash(id);
-      float avenue = step(0.78, hash1(row * 1.73 + 2.0));
-      float present = step(0.5 - avenue * 0.42, r);
-      vec2 jit = (vec2(hash(id + 5.0), hash(id + 9.0)) - 0.5) * (0.55 - avenue * 0.4);
-      float px = max(max(fwidth(ld) / RH, fwidth(az) / cw), 1e-4);
-      float lamp = fall(0.15 + px * 0.7, 0.15 - px * 0.7, length(f - jit));
-      float tw = 0.72 + 0.28 * sin(uTime * (0.8 + r * 2.6) + r * 50.0);
-      vec3 lc = mix(vec3(1.0, 0.6, 0.27), vec3(0.86, 0.9, 1.0), step(0.8, hash(id + 2.0)));
-      lc = mix(lc, vec3(1.0, 0.2, 0.1), step(0.972, hash(id + 4.0)));
-      float lod = smoothstep(0.3, 1.0, px);
-      float air = 0.35 + 0.65 * smoothstep(0.0, 0.03, dep);                 // distance dims them
-      vec3 lights = mix(lc * lamp * present * tw * 3.4, vec3(1.0, 0.62, 0.3) * (0.1 + avenue * 0.12), lod) * air;
-      vec3 city = vec3(0.004, 0.004, 0.008) + lights;
-      col = mix(col, city, (1.0 - nearMask) * smoothstep(0.0, 0.0015, dep));
-    }
-    // the glow a city puts into the air above it
-    col += vec3(0.9, 0.42, 0.17) * exp(-abs(el - far) * 70.0) * 0.1 * (1.0 - nearMask);
     gl_FragColor = vec4(clamp(col, 0.0, 64.0), 1.0);
   }`;
 
-export function makeSky(meta, VERT, U) {
+// `picture` is the texture (room.js loads it with everything else); `exposure` is the finishing
+// pass's, so that the picture comes out of that pass the colours it went in with, times `gain`.
+export function makeSky(meta, VERT, U, picture, exposure = 1, gain = 1) {
   const w = meta.anchors.window;
   const z = Math.min(w.min[2], w.max[2]) - 1.2;
   const geo = new THREE.PlaneGeometry(9, 7);
   geo.setAttribute("uv1", geo.getAttribute("uv"));
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SKY_FRAG, uniforms: { uTime: U.uTime, uGust: U.uGust, uDusk: { value: 1 } } });
+  const rad = Math.PI / 180;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: SKY_FRAG, defines: { BEACONS: VIEW.beacons.length },
+    uniforms: {
+      uTime: U.uTime, tView: { value: picture }, uGain: { value: gain / exposure }, uShape: { value: VIEW.size[0] / VIEW.size[1] },
+      uView: { value: new THREE.Vector4(VIEW.left * rad, VIEW.top * rad, 1 / (VIEW.width * rad), 1 / (VIEW.height * rad)) },
+      uSkyFall: { value: new THREE.Vector3(...VIEW.skyFall) },
+      uCells: { value: new THREE.Vector2(VIEW.size[0] / 7, VIEW.size[1] / 7) },
+      uBeacon: { value: VIEW.beacons.map(([x, y], i) => new THREE.Vector3(x, y, i * 2.4)) },
+    },
+  });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set((w.min[0] + w.max[0]) / 2, (w.min[1] + w.max[1]) / 2 + 0.3, z);
   mesh.frustumCulled = false;
