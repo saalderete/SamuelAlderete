@@ -168,7 +168,7 @@ export const items = [
 export const alsoOnTheShelf = [
   { id: "gpi-portal", name: "Gracias Por Invitar project portal", sub: "Team · UTEP", text: "Next.js site where each document is one MDX source, rendered as a page and printed to PDF in CI", href: "https://gpi-portal.onrender.com" },
   { id: "tv-home", name: "tv-home", sub: "Kotlin", text: "A replacement Android TV home screen in Jetpack Compose, with screenshot tests and reversible adb scripts" },
-  { id: "luv", name: "Luv", sub: "In progress", text: "A Mac menu-bar voice assistant in Swift: hold a key, talk, and the answer streams and speaks sentence by sentence" },
+  { id: "luv", name: "Luv", sub: "In progress", text: "A Mac voice assistant in Swift: a \u201cHey Luv\u201d wake word, 50 tools in English and Spanish, approval before anything is sent, and a meeting mode that transcribes both sides of a call live" },
 ];
 
 // The four product films, in ../assets (mp4 with a webp poster of the same name).
